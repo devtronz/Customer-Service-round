@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CallReady Mock Interview</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: interview room — setup desk, then a dark "live call" console per question, then a report sheet. */
+:root{
+  --bg:#f3f6fa; --surface:#ffffff; --ink:#13203a; --muted:#56627a; --line:#dbe2ec;
+  --accent:#0d7a66; --accent-ink:#ffffff; --accent-soft:#dff2ec;
+  --signal:#f2a516; --signal-soft:#fff3d9; --warn:#c2410c; --warn-soft:#fde8dc;
+  --console:#13203a; --console-fg:#e8eef8; --console-muted:#93a1ba; --console-line:rgba(255,255,255,.12);
+  --display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
+  --body:"Hanken Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0d1526; --surface:#15203a; --ink:#e7edf7; --muted:#9aa8c0; --line:#26344f;
+  --accent:#34c3a4; --accent-ink:#06231d; --accent-soft:#11352f;
+  --signal:#f7b938; --signal-soft:#3a2d10; --warn:#fb8a5a; --warn-soft:#3b1d10;
+  --console:#081020; --console-fg:#e8eef8; --console-muted:#8796b0; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d1526; --surface:#15203a; --ink:#e7edf7; --muted:#9aa8c0; --line:#26344f;
+  --accent:#34c3a4; --accent-ink:#06231d; --accent-soft:#11352f;
+  --signal:#f7b938; --signal-soft:#3a2d10; --warn:#fb8a5a; --warn-soft:#3b1d10;
+  --console:#081020; --console-fg:#e8eef8; --console-muted:#8796b0; color-scheme:dark}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.6}
+.wrap{max-width:980px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);line-height:1.15;text-wrap:balance;margin:0}
+p{margin:0}
+.eyebrow{font-family:var(--mono);font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.muted{color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;font:600 1rem var(--body);padding:.8rem 1.3rem;border-radius:999px;border:1.5px solid transparent;cursor:pointer;text-decoration:none}
+.btn-primary{background:var(--accent);color:var(--accent-ink)}
+.btn-ghost{border-color:var(--line);color:var(--ink);background:transparent}
+.btn-ghost:hover{border-color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--signal);outline-offset:2px}
+
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding-block:.8rem}
+.logo{display:flex;align-items:center;gap:.55rem;font:800 1.2rem var(--display);color:var(--ink);text-decoration:none}
+.logo-mark{width:30px;height:30px;border-radius:9px;background:var(--accent);display:grid;place-items:center}
+.counter{font-family:var(--mono);font-size:.8rem;background:var(--signal-soft);padding:.35rem .75rem;border-radius:999px;white-space:nowrap}
+
+main{padding-block:2.5rem 4rem}
+
+/* setup */
+.setup{display:grid;gap:2rem}
+.setup h1{font-size:clamp(2rem,5vw,3rem);font-weight:800;letter-spacing:-.02em}
+.group{display:grid;gap:.8rem}
+.group>h2{font-size:1.1rem;font-weight:600;font-family:var(--body)}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:.8rem}
+.choice{position:relative}
+.choice input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.choice .box{border:1.5px solid var(--line);background:var(--surface);border-radius:16px;padding:1rem 1.1rem;display:grid;gap:.25rem;height:100%}
+.choice .box b{font-family:var(--display);font-size:1.08rem}
+.choice .box small{color:var(--muted);font-size:.88rem;line-height:1.45}
+.choice .box .meta{font-family:var(--mono);font-size:.72rem;color:var(--accent);letter-spacing:.05em}
+.choice input:checked + .box{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.choice input:focus-visible + .box{outline:3px solid var(--signal);outline-offset:2px}
+.toggles{display:flex;flex-wrap:wrap;gap:.6rem 1.6rem}
+.toggles label{display:flex;gap:.5rem;align-items:center;cursor:pointer}
+.toggles input{width:18px;height:18px;accent-color:var(--accent)}
+.start-row{display:flex;flex-wrap:wrap;gap:1rem;align-items:center}
+.rules{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:1rem 1.2rem;display:grid;gap:.4rem}
+.rules ul{margin:0;padding-left:1.1rem;color:var(--muted)}
+.lock{background:var(--signal-soft);border-radius:16px;padding:1.2rem;display:grid;gap:.7rem}
+
+/* room */
+.room{display:grid;gap:1.2rem}
+.progress{display:flex;gap:6px}
+.progress i{flex:1;height:6px;border-radius:6px;background:var(--line)}
+.progress i.done{background:var(--accent)}
+.progress i.now{background:var(--signal)}
+.console{background:var(--console);color:var(--console-fg);border-radius:22px;padding:1.4rem;display:grid;gap:1.1rem}
+.c-top{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;font-family:var(--mono);font-size:.8rem;color:var(--console-muted)}
+.live{display:inline-flex;align-items:center;gap:.45rem;color:var(--console-fg)}
+.live i{width:8px;height:8px;border-radius:50%;background:#3ddc97;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.timer{font-size:1.4rem;color:var(--console-fg);font-variant-numeric:tabular-nums}
+.timer.low{color:#ffb35c}
+.interviewer{display:flex;gap:.9rem;align-items:flex-start}
+.avatar{width:44px;height:44px;flex:none;border-radius:50%;background:#2a3a5c;display:grid;place-items:center;font:700 1rem var(--display);color:#cfe0ff}
+.bubble{min-width:0}
+.bubble small{font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--console-muted)}
+.bubble p{font:600 clamp(1.15rem,2.6vw,1.45rem)/1.4 var(--display);margin-top:.25rem}
+.c-hint{border-top:1px solid var(--console-line);padding-top:.9rem;font-size:.92rem;color:#ffdf9a}
+.c-tools{display:flex;gap:.5rem;flex-wrap:wrap}
+.c-tools button{font:600 .85rem var(--body);color:var(--console-fg);background:rgba(255,255,255,.08);border:0;border-radius:999px;padding:.45rem .85rem;cursor:pointer}
+.answer{display:grid;gap:.5rem}
+.answer label{font-weight:600}
+textarea{width:100%;min-height:190px;resize:vertical;font:inherit;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:.9rem 1rem}
+.a-meta{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;font-family:var(--mono);font-size:.8rem;color:var(--muted)}
+.live-checks{display:flex;flex-wrap:wrap;gap:.4rem}
+.chip{font-size:.8rem;padding:.25rem .6rem;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--muted)}
+.chip.on{background:var(--accent-soft);border-color:transparent;color:var(--ink)}
+.chip.warn{background:var(--warn-soft);border-color:transparent;color:var(--ink)}
+.room-actions{display:flex;justify-content:space-between;gap:.8rem;flex-wrap:wrap}
+.err{color:var(--warn);font-size:.88rem}
+
+/* report */
+.report{display:grid;gap:1.6rem}
+.summary{display:grid;grid-template-columns:auto 1fr;gap:1.6rem;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:1.5rem}
+.summary>*{min-width:0}
+.ring{width:120px;height:120px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--accent) calc(var(--p)*1%),var(--line) 0)}
+.ring b{width:94px;height:94px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font:800 2rem var(--display);font-variant-numeric:tabular-nums}
+.verdict h2{font-size:clamp(1.4rem,3.4vw,1.9rem);margin-top:.3rem}
+.verdict p{margin-top:.4rem}
+@media (max-width:560px){.summary{grid-template-columns:1fr}}
+.scores{display:grid;grid-template-columns:repeat(4,1fr);gap:.8rem}
+.score{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:.8rem .9rem}
+.score .top{display:flex;justify-content:space-between;font-size:.88rem;font-weight:600}
+.score .top span{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.bar{height:6px;border-radius:6px;background:var(--line);margin-top:.45rem;overflow:hidden}
+.bar span{display:block;height:100%;background:var(--accent);border-radius:6px}
+@media (max-width:760px){.scores{grid-template-columns:repeat(2,1fr)}}
+.focus{background:var(--signal-soft);border-radius:18px;padding:1.2rem 1.3rem;display:grid;gap:.6rem}
+.focus ol{margin:0;padding-left:1.2rem;display:grid;gap:.35rem}
+.qlist{display:grid;gap:.7rem}
+details.q{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:0 1.1rem}
+details.q summary{cursor:pointer;display:flex;gap:1rem;justify-content:space-between;align-items:center;padding-block:1rem;list-style:none}
+details.q summary::-webkit-details-marker{display:none}
+.q-title{min-width:0}
+.q-title small{font-family:var(--mono);font-size:.72rem;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.q-title b{display:block;font-weight:600}
+.pill{font:600 .85rem var(--mono);padding:.3rem .65rem;border-radius:999px;flex:none;font-variant-numeric:tabular-nums}
+.pill.g{background:var(--accent-soft)} .pill.m{background:var(--signal-soft)} .pill.b{background:var(--warn-soft)}
+.q-body{display:grid;gap:.8rem;padding-bottom:1.1rem}
+.yours{background:var(--bg);border-radius:12px;padding:.8rem .9rem;font-size:.95rem;white-space:pre-wrap;overflow-wrap:anywhere}
+.fix{border-radius:12px;padding:.65rem .85rem;font-size:.93rem}
+.fix strong{display:block;font:500 .74rem var(--mono);letter-spacing:.06em;text-transform:uppercase;margin-bottom:.1rem}
+.fix.bad{background:var(--warn-soft)} .fix.bad strong{color:var(--warn)}
+.fix.good{background:var(--accent-soft)} .fix.good strong{color:var(--accent)}
+.model{border:1px dashed var(--line);border-radius:12px;padding:.85rem 1rem;font-size:.95rem}
+.report-actions{display:flex;gap:.8rem;flex-wrap:wrap}
+.upsell{background:var(--console);color:var(--console-fg);border-radius:20px;padding:1.4rem;display:grid;gap:.6rem}
+.upsell p{color:var(--console-muted)}
+@media (prefers-reduced-motion:reduce){.live i{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="logo" href="index.html">
+      <span class="logo-mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 13v-1a8 8 0 0 1 16 0v1" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><rect x="3" y="13" width="4.5" height="6.5" rx="1.8" fill="#fff"/><rect x="16.5" y="13" width="4.5" height="6.5" rx="1.8" fill="#fff"/></svg></span>
+      CallReady
+    </a>
+    <span class="counter" id="counter">2 of 2 free interviews left</span>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- SETUP -->
+  <section class="setup" id="setup">
+    <div style="display:grid;gap:.7rem">
+      <p class="eyebrow">Mock interview room</p>
+      <h1>Set up your interview</h1>
+      <p class="muted" style="max-width:60ch">Answer one question at a time, against the clock, like the real thing. You get a full report at the end.</p>
+    </div>
+
+    <div class="group">
+      <h2>Interview type</h2>
+      <div class="choices" role="radiogroup" aria-label="Interview type">
+        <label class="choice"><input type="radio" name="type" value="full" checked><span class="box"><span class="meta">6 QUESTIONS · ~12 MIN</span><b>Full BPO interview</b><small>HR questions, two customer calls and a versant task, in the usual order.</small></span></label>
+        <label class="choice"><input type="radio" name="type" value="hr"><span class="box"><span class="meta">5 QUESTIONS · ~10 MIN</span><b>HR round only</b><small>Introduction, why BPO, shifts, salary, goals.</small></span></label>
+        <label class="choice"><input type="radio" name="type" value="call"><span class="box"><span class="meta">4 CALLS · ~8 MIN</span><b>Customer call roleplay</b><small>Refunds, double charges, cancellations, angry callers.</small></span></label>
+        <label class="choice"><input type="radio" name="type" value="versant"><span class="box"><span class="meta">4 TASKS · ~6 MIN</span><b>Versant-style speaking</b><small>Describe, narrate and summarise in clear English.</small></span></label>
+      </div>
+    </div>
+
+    <div class="group">
+      <h2>Your level</h2>
+      <div class="choices" role="radiogroup" aria-label="Your level">
+        <label class="choice"><input type="radio" name="level" value="fresher" checked><span class="box"><b>Fresher</b><small>First BPO job. 2 minutes per answer.</small></span></label>
+        <label class="choice"><input type="radio" name="level" value="exp"><span class="box"><b>Experienced</b><small>Switching companies. Tougher questions, 90 seconds per answer.</small></span></label>
+      </div>
+    </div>
+
+    <div class="group">
+      <h2>Options</h2>
+      <div class="toggles">
+        <label><input type="checkbox" id="optSpeak" checked> Read questions aloud</label>
+        <label><input type="checkbox" id="optTimer" checked> Use a timer</label>
+        <label><input type="checkbox" id="optHints"> Show hints during the interview</label>
+      </div>
+    </div>
+
+    <div class="rules">
+      <b>Before you start</b>
+      <ul>
+        <li>Type each answer exactly the way you would say it out loud.</li>
+        <li>When the timer runs out, your answer is submitted automatically.</li>
+        <li>You can skip a question, but it scores 0.</li>
+      </ul>
+    </div>
+
+    <div class="start-row">
+      <button class="btn btn-primary" id="startBtn">Start interview →</button>
+      <a class="btn btn-ghost" href="index.html">Back to home</a>
+    </div>
+    <div class="lock" id="lockBox" hidden>
+      <h3>You've used your 2 free interviews</h3>
+      <p>Keep practising with Basic (₹99 for 3 interviews) or Pro (₹299 for unlimited practice and personal feedback on WhatsApp).</p>
+      <a class="btn btn-primary" href="index.html#pricing" style="justify-self:start">See plans</a>
+    </div>
+  </section>
+
+  <!-- ROOM -->
+  <section class="room" id="room" hidden aria-live="polite">
+    <div class="progress" id="progress"></div>
+    <div class="console">
+      <div class="c-top">
+        <span class="live"><i></i><span id="roundLabel">HR round</span></span>
+        <span id="qNum">Question 1 of 6</span>
+        <span class="timer" id="timer">02:00</span>
+      </div>
+      <div class="interviewer">
+        <div class="avatar" id="avatar" aria-hidden="true">HR</div>
+        <div class="bubble"><small id="speaker">Interviewer · Priya, HR</small><p id="qText"></p></div>
+      </div>
+      <div class="c-tools">
+        <button type="button" id="repeatBtn">🔊 Repeat question</button>
+        <button type="button" id="hintBtn">Show hint</button>
+      </div>
+      <p class="c-hint" id="hint" hidden></p>
+    </div>
+
+    <div class="answer">
+      <label for="ans">Your answer</label>
+      <textarea id="ans" placeholder="Type your answer as you would speak it…"></textarea>
+      <div class="a-meta"><span id="wc">0 words</span><span id="target"></span></div>
+      <div class="live-checks" id="checks"></div>
+    </div>
+    <p class="err" id="ansErr" hidden></p>
+    <div class="room-actions">
+      <button class="btn btn-ghost" id="skipBtn">Skip question</button>
+      <button class="btn btn-primary" id="nextBtn">Submit answer →</button>
+    </div>
+  </section>
+
+  <!-- REPORT -->
+  <section class="report" id="report" hidden></section>
+
+</main>
+
+<script>
+/* ---------- Question bank: [question, hint, model answer, level] level: a=all, e=experienced only ---------- */
+const BANK = {
+  hr: [
+    ["Tell me about yourself.","Name, education, experience, two strengths, why BPO. Keep it under a minute.","Good morning. My name is Rahul Sharma and I'm from Noida. I completed my B.Com from CCS University in 2025. During college I worked part-time at a retail store, where I dealt with customers every day. My strengths are clear communication and staying calm under pressure. I want to start my career in the BPO industry because it rewards good performance and offers fast growth. Thank you.","a"],
+    ["Why do you want to join a BPO?","Show you understand the job: customers, targets, shifts, growth.","I enjoy talking to people and solving their problems, and that is the core of BPO work. The industry gives freshers a real chance to grow based on performance, with clear steps like SME, quality analyst and team leader. I also want to improve my communication skills while working with international customers.","a"],
+    ["Are you comfortable with night shifts and rotational week-offs?","A clear yes, then show you've planned for it.","Yes, I'm comfortable with night shifts and rotational week-offs. I understand that most processes support customers in other time zones. I've already discussed it with my family, and I have arranged my routine and transport so it won't affect my attendance.","a"],
+    ["Where do you see yourself in two years?","Growth inside the company, not leaving for something else.","In two years, I see myself as a top performer in my process, with strong quality and CSAT scores. I'd like to become an SME and start training new joiners, and then move towards a team leader role.","a"],
+    ["What is your expected salary?","Give a range, mention flexibility, focus on learning.","As a fresher, my main focus is learning and growth. Based on the industry standard for this role, I'm expecting around ₹18,000 to ₹22,000 per month in hand, but I'm open to the company's offer for this process.","a"],
+    ["Why are you leaving your current company?","Stay positive. Never complain about your manager or company.","I've learned a lot in my current role, and I've consistently met my targets. Now I'm looking for a bigger process where I can handle more complex queries and grow towards a quality or team leader role, which your company offers.","e"],
+    ["Tell me about a time you missed a target. What did you do?","Own it, explain the fix, show the result.","In my second month, my AHT was above target because I was spending too long searching the knowledge base. I asked my team leader for call-listening sessions and made my own short notes for common queries. Within three weeks, my AHT came down from 420 to 340 seconds, inside the target.","e"]
+  ],
+  call: [
+    ["Customer: \"My refund still hasn't come. This is the third time I'm calling!\"","Apologise, show empathy, ask for details, give a clear timeline, close politely.","I'm really sorry for the inconvenience, and I understand how frustrating it is to call three times. Let me check this for you right away. May I have your registered mobile number or order ID, please? Thank you. I can see your refund was approved on Monday. I'll raise a priority request now, and the amount will reach your account within 48 hours. I'll also send the reference number by SMS. Is there anything else I can help you with today?","a"],
+    ["Customer: \"Your app charged me twice for one order.\"","Reassure, verify the order, explain what happens to the extra payment.","I'm sorry about this, and I understand your concern. Don't worry, I'll help you sort it out. May I have the order ID, please? Thank you. I can see two payments for the same order. The extra payment is already being reversed, and it will be back in your account within 5 to 7 working days. I'll share the reference number with you. Is there anything else I can help you with?","a"],
+    ["Customer: \"I want to cancel my plan right now.\"","Acknowledge, ask the reason, offer one solution, respect their choice.","Sure, I can help you with that. Before I process it, may I know the reason you want to cancel, so we can improve? I understand. If cost is the concern, we have a lower plan at ₹199 with the same features you use most. Would you like to try that? No problem, I respect your decision. I've raised the cancellation, and you'll get a confirmation SMS within 24 hours. Thank you for being with us.","a"],
+    ["Customer: \"My internet has been down since morning and I work from home!\"","Empathy first, quick troubleshooting, then a timeline or technician visit.","I'm really sorry, and I understand how important the connection is for your work. Let me help you right away. May I have your registered number? Thank you. I can see a network issue in your area, and our team is working on it. It should be fixed within 3 hours. If it isn't, I'll book a technician visit for you today. Is there anything else I can help you with?","a"],
+    ["Customer (shouting): \"You people are useless! I want to talk to your manager!\"","Stay calm, don't argue, take ownership before transferring.","I'm sorry you've had this experience, and I understand you're upset. I'd really like to fix this for you myself first. Could you tell me what happened? Thank you for explaining. I'm raising this as a priority complaint, and you'll get a call back from my supervisor within 24 hours. I've noted your complaint number for you. Is there anything else I can help you with?","e"]
+  ],
+  versant: [
+    ["Describe your hometown in 4–5 sentences.","Clear short sentences, simple linking words, no fillers.","I come from Meerut, a busy city in western Uttar Pradesh. It is known for its sports goods industry and its old markets. The city has grown a lot in the last few years, with new malls and better roads. My favourite place there is Gandhi Bagh, where families go in the evening. I enjoy going back home during festivals.","a"],
+    ["Talk about a time you helped someone solve a problem.","Situation, what you did, what happened in the end.","Last year, my neighbour could not book a train ticket online because his payment kept failing. I sat with him and checked his UPI app. His daily limit had been reached, so we used his debit card instead. He got a confirmed ticket, and he was very happy.","a"],
+    ["Summarise this: A customer ordered a phone. It arrived damaged, and they want a replacement before Friday.","Keep every key fact: phone, damaged on arrival, replacement, before Friday.","The customer ordered a phone, but it was damaged when it arrived. They want a replacement phone delivered before Friday.","a"],
+    ["Describe your daily routine.","Use time words: first, then, after that, in the evening.","I usually wake up at 7 in the morning. First, I exercise for twenty minutes, and then I have breakfast with my family. After that, I study English and practise interview questions. In the evening, I go for a walk and help my younger brother with his homework.","a"],
+    ["Give your opinion: Should students do part-time jobs during college?","State your view, give two reasons, conclude.","In my opinion, students should do part-time jobs if they can manage their studies. First, it teaches them responsibility and time management. Second, they earn their own money and gain real work experience. So, a part-time job is very useful when it is balanced with studies.","a"]
+  ]
+};
+const ROUND_INFO = {
+  hr:{label:"HR round",speaker:"Interviewer · Priya, HR",av:"HR"},
+  call:{label:"Customer call roleplay",speaker:"Customer on the line",av:"📞"},
+  versant:{label:"Versant-style speaking",speaker:"Speaking test",av:"Aa"}
+};
+
+/* ---------- Scoring rules ---------- */
+const FILLERS = ["um","uh","umm","like","basically","actually","you know","literally"];
+const ERRORS = [
+  [/\bmyself is\b/i,"\"Myself is…\"","Say \"My name is…\" or \"I am…\""],
+  [/\brevert back\b/i,"\"Revert back\"","Say \"get back to you\""],
+  [/\bdo the needful\b/i,"\"Do the needful\"","Say exactly what you will do"],
+  [/\bcousin (brother|sister)\b/i,"\"Cousin brother/sister\"","Just say \"cousin\""],
+  [/\bi am having\b/i,"\"I am having…\"","Say \"I have\""],
+  [/\bdiscuss about\b/i,"\"Discuss about\"","Say \"discuss\""],
+  [/\bpass(ed)? out\b/i,"\"Passed out\"","Say \"graduated\" or \"completed\""],
+  [/\bprepone\b/i,"\"Prepone\"","Say \"bring forward\""],
+  [/\bonly\b.*\bonly\b/i,"\"Only\" used twice","Indian-English habit. Use it once or not at all"],
+  [/\b(\w{2,}) \1\b/i,"Repeated word","Remove the double word"],
+  [/(^|[.!?]\s+)i\b/,"Lowercase \"i\"","Always write \"I\" as a capital"],
+  [/\bhe don'?t|she don'?t\b/i,"\"He/she don't\"","Say \"he/she doesn't\""]
+];
+const KEYS = {
+  hr:[[/\b(my name is|i am|i'm)\b/i,"Introduced yourself"],[/\b(b\.?com|b\.?a|graduat|degree|completed|12th|university|college)\b/i,"Mentioned education"],[/\b(experience|worked|working|intern|job|part-time)\b/i,"Mentioned experience"],[/\b(strength|good at|skill|communicat|calm|team|patient)\b/i,"Mentioned strengths"],[/\b(grow|learn|career|goal|team leader|sme|future)\b/i,"Showed career goal"]],
+  call:[[/\b(sorry|apologi[sz]e)\b/i,"Apologised"],[/\b(understand|frustrat|i can imagine|concern)\b/i,"Showed empathy"],[/\b(let me|i will|i'll|right away|i can help)\b/i,"Took ownership"],[/\b(order id|order number|registered|mobile number|account|may i (have|know))\b/i,"Asked for details"],[/\b(hours?|days?|today|within|by (monday|tuesday|wednesday|thursday|friday|tomorrow))\b/i,"Gave a timeline"],[/\b(anything else|thank you for|have a (great|nice|good) day)\b/i,"Closed the call"]],
+  versant:[[/\b(and|but|because|so|also|then|after that|first)\b/i,"Used linking words"],[/[.!?]\s+\S/,"More than one sentence"],[/\b(is|are|was|were|has|have|had)\b/i,"Full sentences"]]
+};
+const HEDGES = [/\bi think maybe\b/i,/\bi don'?t know\b/i,/\bnot sure\b/i,/\bi will try\b/i,/\bmaybe\b/i];
+const TARGET = {hr:[50,140],call:[40,120],versant:[30,110]};
+
+/* ---------- State ---------- */
+let used = 0, cfg = {}, plan = [], idx = 0, answers = [], tLeft = 0, tId = null, qStart = 0;
+try { used = parseInt(localStorage.getItem("cr_used") || "0", 10) || 0; } catch(e) {}
+const $ = s => document.querySelector(s);
+const clamp = (n,a,b) => Math.max(a, Math.min(b, n));
+const esc = t => { const d = document.createElement("div"); d.textContent = t; return d.innerHTML; };
+const shuffle = a => a.map(v => [Math.random(), v]).sort((x,y) => x[0]-y[0]).map(v => v[1]);
+const words = t => (t.trim().match(/\S+/g) || []).length;
+
+function updCounter(){
+  const left = Math.max(0, 2 - used);
+  $("#counter").textContent = left ? `${left} of 2 free interviews left` : "Free interviews used";
+  $("#lockBox").hidden = left > 0;
+  $("#startBtn").disabled = left === 0;
+}
+
+function pick(round, n, level){
+  const pool = BANK[round].filter(q => level === "exp" ? true : q[3] === "a");
+  let chosen = shuffle(pool).slice(0, n);
+  if (round === "hr" && !chosen.some(q => q[0].startsWith("Tell me"))) chosen[0] = BANK.hr[0];
+  if (round === "hr") chosen.sort((a,b) => (b[0].startsWith("Tell me")) - (a[0].startsWith("Tell me")));
+  if (level === "exp") { const hard = pool.filter(q => q[3] === "e" && !chosen.includes(q)); if (hard.length) chosen[chosen.length-1] = hard[0]; }
+  return chosen.map(q => ({round, q:q[0], hint:q[1], model:q[2]}));
+}
+
+function buildPlan(){
+  const t = cfg.type, l = cfg.level;
+  if (t === "full") return [...pick("hr",3,l), ...pick("call",2,l), ...pick("versant",1,l)];
+  return pick(t, t === "hr" ? 5 : 4, l);
+}
+
+/* ---------- Speech ---------- */
+function speak(text){
+  if (!cfg.speak) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text.replace(/^Customer[^:]*:\s*/,"").replace(/[“”"]/g,""));
+    const v = speechSynthesis.getVoices().find(v => /en[-_]IN/i.test(v.lang)) || speechSynthesis.getVoices().find(v => /^en/i.test(v.lang));
+    if (v) u.voice = v;
+    u.rate = .95; speechSynthesis.speak(u);
+  } catch(e) {}
+}
+
+/* ---------- Interview flow ---------- */
+$("#startBtn").addEventListener("click", () => {
+  if (used >= 2) return updCounter();
+  cfg = {
+    type: document.querySelector("[name=type]:checked").value,
+    level: document.querySelector("[name=level]:checked").value,
+    speak: $("#optSpeak").checked, timer: $("#optTimer").checked, hints: $("#optHints").checked
+  };
+  plan = buildPlan(); idx = 0; answers = [];
+  $("#setup").hidden = true; $("#report").hidden = true; $("#room").hidden = false;
+  showQuestion();
+});
+
+function showQuestion(){
+  const item = plan[idx], info = ROUND_INFO[item.round];
+  $("#progress").innerHTML = plan.map((_,i) => `<i class="${i<idx?'done':i===idx?'now':''}"></i>`).join("");
+  $("#roundLabel").textContent = info.label;
+  $("#speaker").textContent = info.speaker;
+  $("#avatar").textContent = info.av;
+  $("#qNum").textContent = `Question ${idx+1} of ${plan.length}`;
+  $("#qText").textContent = item.q;
+  $("#hint").textContent = "Hint: " + item.hint;
+  $("#hint").hidden = !cfg.hints;
+  $("#hintBtn").textContent = cfg.hints ? "Hide hint" : "Show hint";
+  const [lo,hi] = TARGET[item.round];
+  $("#target").textContent = `Aim for ${lo}–${hi} words`;
+  $("#ans").value = ""; $("#wc").textContent = "0 words"; $("#ansErr").hidden = true;
+  $("#nextBtn").textContent = idx === plan.length-1 ? "Submit and see report →" : "Submit answer →";
+  liveChecks();
+  qStart = Date.now();
+  startTimer();
+  speak(item.q);
+  $("#ans").focus({preventScroll:true});
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+
+function startTimer(){
+  clearInterval(tId);
+  const el = $("#timer");
+  if (!cfg.timer) { el.textContent = "No timer"; el.classList.remove("low"); return; }
+  tLeft = cfg.level === "exp" ? 90 : 120;
+  const draw = () => { el.textContent = `${String(Math.floor(tLeft/60)).padStart(2,"0")}:${String(tLeft%60).padStart(2,"0")}`; el.classList.toggle("low", tLeft <= 20); };
+  draw();
+  tId = setInterval(() => { tLeft--; draw(); if (tLeft <= 0) { clearInterval(tId); submit(true); } }, 1000);
+}
+
+function liveChecks(){
+  const item = plan[idx]; if (!item) return;
+  const text = $("#ans").value, n = words(text);
+  $("#wc").textContent = n + (n === 1 ? " word" : " words");
+  const lower = text.toLowerCase();
+  const chips = KEYS[item.round].map(([re,label]) => `<span class="chip ${re.test(text)?'on':''}">${re.test(text)?'✓ ':''}${label}</span>`);
+  const fill = FILLERS.filter(f => new RegExp("\\b"+f+"\\b").test(lower));
+  if (fill.length) chips.push(`<span class="chip warn">Filler: ${esc(fill.join(", "))}</span>`);
+  $("#checks").innerHTML = cfg.hints ? chips.join("") : "";
+}
+$("#ans").addEventListener("input", liveChecks);
+$("#repeatBtn").addEventListener("click", () => { const was = cfg.speak; cfg.speak = true; speak(plan[idx].q); cfg.speak = was; });
+$("#hintBtn").addEventListener("click", () => { const h = $("#hint"); h.hidden = !h.hidden; $("#hintBtn").textContent = h.hidden ? "Show hint" : "Hide hint"; });
+$("#skipBtn").addEventListener("click", () => record("", true));
+$("#nextBtn").addEventListener("click", () => submit(false));
+
+function submit(timeUp){
+  const text = $("#ans").value.trim();
+  if (!timeUp && words(text) < 5) { const e = $("#ansErr"); e.textContent = "Write at least 5 words, or use Skip question."; e.hidden = false; return; }
+  record(text, false, timeUp);
+}
+
+function record(text, skipped, timeUp){
+  clearInterval(tId);
+  try { speechSynthesis.cancel(); } catch(e) {}
+  const item = plan[idx];
+  const secs = Math.round((Date.now() - qStart)/1000);
+  answers.push({...item, text, skipped: skipped || !text, timeUp: !!timeUp, secs, r: (skipped || !text) ? null : analyse(text, item.round)});
+  idx++;
+  if (idx < plan.length) showQuestion(); else finish();
+}
+
+/* ---------- Analysis ---------- */
+function analyse(text, round){
+  const n = (text.match(/[A-Za-z']+/g) || []).length;
+  const sentences = text.split(/[.!?]+/).map(s => s.trim()).filter(Boolean);
+  const lower = " " + text.toLowerCase() + " ";
+  const fixes = [], goods = [];
+  const [lo,hi] = TARGET[round];
+
+  let flu = n < lo ? 4 + 5*(n/lo) : n > hi*1.5 ? 6.5 : 9;
+  const avg = n / Math.max(1, sentences.length);
+  if (avg > 28) { flu -= 1.5; fixes.push(["Long sentences",`Your sentences average ${Math.round(avg)} words. Break them into shorter ones of 10–18 words.`]); }
+  let fc = 0; FILLERS.forEach(f => { const m = lower.match(new RegExp("\\b"+f+"\\b","g")); if (m) fc += m.length; });
+  if (fc) { flu -= Math.min(3, fc*.8); fixes.push(["Filler words",`${fc} filler word(s) like "basically" or "actually". Pause silently instead.`]); }
+  if (n < lo) fixes.push(["Too short",`About ${lo}+ words is expected here. You wrote ${n}.`]);
+  if (n > hi*1.5) fixes.push(["Too long","Interviewers lose interest. Cut it to the key points."]);
+
+  let gr = 10;
+  ERRORS.forEach(([re,label,fix]) => { if (re.test(text)) { gr -= 1.5; fixes.push([label, fix]); } });
+  if (sentences.filter(s => /^[a-z]/.test(s)).length > 1) { gr -= 1; fixes.push(["Capital letters","Start every sentence with a capital letter."]); }
+  if (!/[.!?]\s*$/.test(text)) gr -= .5;
+  if ((lower.match(/\b(sir|ma'?am)\b/g) || []).length > 2) { gr -= .5; fixes.push(["Too many \"sir/ma'am\"","Use it once. Repeating it sounds nervous."]); }
+
+  let hit = 0;
+  KEYS[round].forEach(([re,label]) => { if (re.test(text)) { hit++; goods.push(label); } else if (round !== "versant") fixes.push(["Missing: " + label.toLowerCase(),"Add a line for this. Interviewers listen for it."]); });
+  const qual = 2 + 8*hit/KEYS[round].length;
+
+  let conf = 8.5;
+  HEDGES.forEach(re => { if (re.test(text)) conf -= 1.3; });
+  if (/\b(i can|i'm confident|i am confident|definitely|i will|i'll)\b/i.test(text)) conf += 1;
+  if (round === "hr" && /\bsorry\b/i.test(text)) conf -= 1;
+  if (conf < 7.5) fixes.push(["Sounds unsure","Replace \"maybe\" or \"I will try\" with direct lines like \"I can\" or \"I will\"."]);
+
+  const s = { Fluency:clamp(flu,1,10), Grammar:clamp(gr,1,10), "Answer quality":clamp(qual,1,10), Confidence:clamp(conf,1,10) };
+  for (const k in s) s[k] = Math.round(s[k]*10)/10;
+  const overall = Math.round(Object.values(s).reduce((a,b)=>a+b,0)/4*10)/10;
+  return { s, overall, fixes, goods };
+}
+
+/* ---------- Report ---------- */
+function finish(){
+  used++; try { localStorage.setItem("cr_used", String(used)); } catch(e) {}
+  updCounter();
+  $("#room").hidden = true;
+
+  const keys = ["Fluency","Grammar","Answer quality","Confidence"];
+  const avg = {}; keys.forEach(k => avg[k] = Math.round(answers.reduce((a,x) => a + (x.r ? x.r.s[k] : 0), 0) / answers.length * 10)/10);
+  const overall = Math.round(keys.reduce((a,k) => a + avg[k], 0)/4*10)/10;
+  const verdict = overall >= 8 ? ["Interview-ready","Your answers are clear and complete. Keep practising to stay sharp."]
+    : overall >= 6.5 ? ["Almost there","A few fixes will take you to selection level. Start with the focus list below."]
+    : overall >= 4.5 ? ["Needs more practice","You have the basics. Work on the focus list and take another mock in a day or two."]
+    : ["Start with the basics","Read the model answers below, practise them aloud, then try again."];
+
+  // top focus areas: most frequent fix labels
+  const count = {};
+  answers.forEach(a => a.r && a.r.fixes.forEach(([l,f]) => { const k = l.replace(/^Missing: .*/,"Missing key points"); count[k] = count[k] || {n:0, f: k === "Missing key points" ? "Each answer type has points interviewers expect. Use the hints and model answers to learn them." : f}; count[k].n++; }));
+  if (answers.some(a => a.skipped)) count["Skipped questions"] = {n:9, f:"Never stay silent in an interview. Even a short, honest answer scores better than nothing."};
+  if (answers.some(a => a.timeUp)) count["Ran out of time"] = {n:8, f:"Plan your answer in 2–3 points before you start, then keep each point to one or two sentences."};
+  const focus = Object.entries(count).sort((a,b) => b[1].n - a[1].n).slice(0,3);
+  const weakest = keys.reduce((a,b) => avg[a] <= avg[b] ? a : b);
+
+  const cls = v => v >= 7.5 ? "g" : v >= 5 ? "m" : "b";
+  const qs = answers.map((a,i) => {
+    const v = a.r ? a.r.overall : 0;
+    const body = a.skipped
+      ? `<div class="fix bad"><strong>${a.timeUp ? "Time ran out" : "Skipped"}</strong>No answer recorded. Practise this one with the model answer below.</div>`
+      : `<div><p class="eyebrow" style="margin-bottom:.35rem">Your answer · ${a.secs}s${a.timeUp ? " · time ran out" : ""}</p><div class="yours">${esc(a.text)}</div></div>
+         ${a.r.goods.length ? `<div class="fix good"><strong>Done well</strong>${esc(a.r.goods.join(" · "))}</div>` : ""}
+         ${a.r.fixes.slice(0,4).map(([l,f]) => `<div class="fix bad"><strong>${esc(l)}</strong>${esc(f)}</div>`).join("")}`;
+    return `<details class="q"${i===0?" open":""}>
+      <summary><span class="q-title"><small>Q${i+1} · ${ROUND_INFO[a.round].label}</small><b>${esc(a.q)}</b></span><span class="pill ${cls(v)}">${v.toFixed(1)}</span></summary>
+      <div class="q-body">${body}<div class="model"><p class="eyebrow" style="margin-bottom:.35rem">Model answer</p>${esc(a.model)}</div></div>
+    </details>`;
+  }).join("");
+
+  const left = Math.max(0, 2 - used);
+  $("#report").innerHTML = `
+    <div class="summary">
+      <div class="ring" style="--p:${overall*10}"><b>${overall.toFixed(1)}</b></div>
+      <div class="verdict"><p class="eyebrow">Overall score / 10 · ${plan.length} questions</p><h2>${verdict[0]}</h2><p class="muted">${verdict[1]} Your weakest area is <b>${weakest.toLowerCase()}</b>.</p></div>
+    </div>
+    <div class="scores">${keys.map(k => `<div class="score"><div class="top">${k}<span>${avg[k].toFixed(1)}</span></div><div class="bar"><span style="width:${avg[k]*10}%"></span></div></div>`).join("")}</div>
+    ${focus.length ? `<div class="focus"><h3>Work on these first</h3><ol>${focus.map(([l,o]) => `<li><b>${esc(l)}.</b> ${esc(o.f)}</li>`).join("")}</ol></div>` : ""}
+    <div style="display:grid;gap:.8rem"><h3>Question by question</h3><div class="qlist">${qs}</div></div>
+    <div class="upsell">
+      <h3>${left ? `You have ${left} free interview left` : "That was your last free interview"}</h3>
+      <p>Pro (₹299/month) gives unlimited interviews, company-specific questions and personal feedback on your WhatsApp voice notes from a BPO professional.</p>
+      <div class="report-actions">
+        ${left ? `<button class="btn btn-primary" id="againBtn">Take another interview</button>` : `<a class="btn btn-primary" href="index.html#pricing">See plans</a>`}
+        <a class="btn btn-ghost" href="index.html#signup" style="color:var(--console-fg);border-color:var(--console-line)">Get the free PDF</a>
+      </div>
+    </div>`;
+  $("#report").hidden = false;
+  const again = $("#againBtn");
+  if (again) again.addEventListener("click", () => { $("#report").hidden = true; $("#setup").hidden = false; window.scrollTo({top:0}); });
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+
+try { speechSynthesis.getVoices(); } catch(e) {}
+updCounter();
+</script>
+</body>
+</html>
